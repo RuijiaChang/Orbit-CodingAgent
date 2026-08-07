@@ -30,8 +30,8 @@ htmlcov/
 # Local scratch space
 tmp/
 .worktrees/
-.pico/
-.mini-pico/
+.orbit/
+.mini-orbit/
 artifacts/
 release/
 readme_intro_locked/
@@ -48,8 +48,9 @@ docs/*
 !docs/architecture/
 !docs/architecture/agent-harness-v1-overview.md
 
+
 # OS files
 .DS_Store
 
 # Packaging metadata
-pico.egg-info/
+orbit.egg-info/

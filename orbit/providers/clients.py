@@ -12,7 +12,7 @@ from http.client import RemoteDisconnected
 import urllib.error
 import urllib.request
 
-OPENAI_COMPATIBLE_USER_AGENT = "pico/0.1"
+OPENAI_COMPATIBLE_USER_AGENT = "orbit/0.1"
 
 
 class FakeModelClient:
@@ -251,7 +251,7 @@ class OpenAICompatibleModelClient:
           into `self.last_completion_metadata`
 
         Position in the agent pipeline:
-        It sits in the model-call stage of `Pico.ask()`, the place where the stable-prefix
+        It sits in the model-call stage of `Orbit.ask()`, the place where the stable-prefix
         cache-reuse path actually lands on the provider API.
         """
         self.last_completion_metadata = {}

@@ -94,7 +94,7 @@ class ContextManager:
           help explain how this round's prompt was assembled.
 
         Position in the agent pipeline:
-        It sits before each model call in `Pico.ask()`, the last assembly step before
+        It sits before each model call in `Orbit.ask()`, the last assembly step before
         "actually sending the request to the model". `WorkspaceContext` provides the stable
         prefix, `LayeredMemory` provides the working memory, and this function combines them
         with the current request into a prompt of controllable size.

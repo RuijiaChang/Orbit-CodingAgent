@@ -1,6 +1,6 @@
 """Command-line entry point.
 
-This module is responsible for translating "how the user launches pico" into objects
+This module is responsible for translating "how the user launches orbit" into objects
 the runtime can understand: parsing arguments, selecting the model backend, building the
 workspace snapshot, resuming or creating a session, and finally entering the one-shot
 or interactive loop.
@@ -14,19 +14,19 @@ import textwrap
 
 from .config import load_project_env, provider_env
 from .providers.clients import AnthropicCompatibleModelClient, OllamaModelClient, OpenAICompatibleModelClient
-from .runtime import Pico, SessionStore
+from .runtime import Orbit, SessionStore
 from .workspace import WorkspaceContext, middle
 
 DEFAULT_SECRET_ENV_NAMES = (
-    "PICO_OPENAI_API_KEY",
+    "ORBIT_OPENAI_API_KEY",
     "OPENAI_API_KEY",
     "OPENAI_API_TOKEN",
-    "PICO_ANTHROPIC_API_KEY",
+    "ORBIT_ANTHROPIC_API_KEY",
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
-    "PICO_DEEPSEEK_API_KEY",
+    "ORBIT_DEEPSEEK_API_KEY",
     "DEEPSEEK_API_KEY",
-    "PICO_RIGHT_CODES_API_KEY",
+    "ORBIT_RIGHT_CODES_API_KEY",
     "RIGHT_CODES_API_KEY",
     "GITHUB_PAT",
     "GH_PAT",
@@ -38,7 +38,7 @@ WELCOME_ART = (
     "       /   ^   \\\\",
     "      /|       |\\\\",
 )
-WELCOME_NAME = "pico"
+WELCOME_NAME = "orbit"
 WELCOME_SUBTITLE = "local coding agent"
 WELCOME_STATUS = "calm shell, ready for work"
 HELP_DETAILS = textwrap.dedent(
@@ -63,16 +63,16 @@ DEFAULT_DEEPSEEK_MODEL = "deepseek-v4-pro"
 DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/anthropic"
 DEFAULT_PROVIDER = "deepseek"
 PROVIDER_CHOICES = ("ollama", "openai", "anthropic", "deepseek")
-SECRET_ENV_NAMES_VAR = "PICO_SECRET_ENV_NAMES"
+SECRET_ENV_NAMES_VAR = "ORBIT_SECRET_ENV_NAMES"
 
 
 def _effective_provider(args):
     # Provider selection priority:
     # 1. User explicitly passes --provider
-    # 2. PICO_PROVIDER in the project .env / shell
+    # 2. ORBIT_PROVIDER in the project .env / shell
     # 3. The default provider in code
     provider = getattr(args, "provider", None) or provider_env(
-        "PICO_PROVIDER", default=DEFAULT_PROVIDER
+        "ORBIT_PROVIDER", default=DEFAULT_PROVIDER
     )
     if provider not in PROVIDER_CHOICES:
         choices = ", ".join(PROVIDER_CHOICES)
@@ -89,17 +89,17 @@ def _effective_model(args, provider):
     if explicit_model:
         return explicit_model
     if provider == "openai":
-        model = provider_env("PICO_OPENAI_MODEL", ("OPENAI_MODEL",))
+        model = provider_env("ORBIT_OPENAI_MODEL", ("OPENAI_MODEL",))
         if model:
             return model
         return DEFAULT_OPENAI_MODEL
     if provider == "anthropic":
-        model = provider_env("PICO_ANTHROPIC_MODEL", ("ANTHROPIC_MODEL",))
+        model = provider_env("ORBIT_ANTHROPIC_MODEL", ("ANTHROPIC_MODEL",))
         if model:
             return model
         return DEFAULT_ANTHROPIC_MODEL
     if provider == "deepseek":
-        model = provider_env("PICO_DEEPSEEK_MODEL", ("DEEPSEEK_MODEL",))
+        model = provider_env("ORBIT_DEEPSEEK_MODEL", ("DEEPSEEK_MODEL",))
         if model:
             return model
         return DEFAULT_DEEPSEEK_MODEL
@@ -125,10 +125,10 @@ def _build_model_client(args):
     # The actual prompt format, cache support, and HTTP protocol differences are all encapsulated in models.py.
     if provider == "openai":
         model = _effective_model(args, provider)
-        base_url = getattr(args, "base_url", None) or provider_env("PICO_OPENAI_API_BASE", ("OPENAI_API_BASE",), DEFAULT_OPENAI_BASE_URL)
+        base_url = getattr(args, "base_url", None) or provider_env("ORBIT_OPENAI_API_BASE", ("OPENAI_API_BASE",), DEFAULT_OPENAI_BASE_URL)
         api_key = provider_env(
-            "PICO_OPENAI_API_KEY",
-            ("OPENAI_API_KEY", "PICO_RIGHT_CODES_API_KEY", "RIGHT_CODES_API_KEY", "PICO_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
+            "ORBIT_OPENAI_API_KEY",
+            ("OPENAI_API_KEY", "ORBIT_RIGHT_CODES_API_KEY", "RIGHT_CODES_API_KEY", "ORBIT_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
         )
         return OpenAICompatibleModelClient(
             model=model,
@@ -139,10 +139,10 @@ def _build_model_client(args):
         )
     if provider == "anthropic":
         model = _effective_model(args, provider)
-        base_url = getattr(args, "base_url", None) or provider_env("PICO_ANTHROPIC_API_BASE", ("ANTHROPIC_API_BASE",), DEFAULT_ANTHROPIC_BASE_URL)
+        base_url = getattr(args, "base_url", None) or provider_env("ORBIT_ANTHROPIC_API_BASE", ("ANTHROPIC_API_BASE",), DEFAULT_ANTHROPIC_BASE_URL)
         api_key = provider_env(
-            "PICO_ANTHROPIC_API_KEY",
-            ("ANTHROPIC_API_KEY", "PICO_RIGHT_CODES_API_KEY", "RIGHT_CODES_API_KEY", "PICO_OPENAI_API_KEY", "OPENAI_API_KEY"),
+            "ORBIT_ANTHROPIC_API_KEY",
+            ("ANTHROPIC_API_KEY", "ORBIT_RIGHT_CODES_API_KEY", "RIGHT_CODES_API_KEY", "ORBIT_OPENAI_API_KEY", "OPENAI_API_KEY"),
         )
         return AnthropicCompatibleModelClient(
             model=model,
@@ -153,8 +153,8 @@ def _build_model_client(args):
         )
     if provider == "deepseek":
         model = _effective_model(args, provider)
-        base_url = getattr(args, "base_url", None) or provider_env("PICO_DEEPSEEK_API_BASE", ("DEEPSEEK_API_BASE",), DEFAULT_DEEPSEEK_BASE_URL)
-        api_key = provider_env("PICO_DEEPSEEK_API_KEY", ("DEEPSEEK_API_KEY",))
+        base_url = getattr(args, "base_url", None) or provider_env("ORBIT_DEEPSEEK_API_BASE", ("DEEPSEEK_API_BASE",), DEFAULT_DEEPSEEK_BASE_URL)
+        api_key = provider_env("ORBIT_DEEPSEEK_API_KEY", ("DEEPSEEK_API_KEY",))
         return AnthropicCompatibleModelClient(
             model=model,
             base_url=base_url,
@@ -220,7 +220,7 @@ def build_welcome(agent, model, host):
 
 
 def build_agent(args):
-    """Assemble a runnable Pico instance from the CLI arguments.
+    """Assemble a runnable Orbit instance from the CLI arguments.
 
     Why it exists:
     Command-line arguments are just strings and switches, but the runtime needs an
@@ -230,7 +230,7 @@ def build_agent(args):
 
     Input / output:
     - Input: `args` after `argparse` parsing
-    - Output: a new `Pico`, or a `Pico` resumed from an old session
+    - Output: a new `Orbit`, or a `Orbit` resumed from an old session
 
     Position in the agent pipeline:
     It is the assembly point closest to the runtime in the whole program startup pipeline.
@@ -243,13 +243,13 @@ def build_agent(args):
     workspace = WorkspaceContext.build(args.cwd)
     load_project_env(workspace.repo_root)
     configured_secret_names = _configured_secret_names(args)
-    store = SessionStore(workspace.repo_root + "/.pico/sessions")
+    store = SessionStore(workspace.repo_root + "/.orbit/sessions")
     model = _build_model_client(args)
     session_id = args.resume
     if session_id == "latest":
         session_id = store.latest()
     if session_id:
-        return Pico.from_session(
+        return Orbit.from_session(
             model_client=model,
             workspace=workspace,
             session_store=store,
@@ -259,7 +259,7 @@ def build_agent(args):
             max_new_tokens=args.max_new_tokens,
             secret_env_names=configured_secret_names,
         )
-    return Pico(
+    return Orbit(
         model_client=model,
         workspace=workspace,
         session_store=store,
@@ -281,12 +281,12 @@ def build_arg_parser():
         "--provider",
         choices=PROVIDER_CHOICES,
         default=None,
-        help="Model backend to use. Defaults to PICO_PROVIDER or deepseek.",
+        help="Model backend to use. Defaults to ORBIT_PROVIDER or deepseek.",
     )
     parser.add_argument(
         "--model",
         default=None,
-        help="Model name override. Defaults to qwen3.5:4b for Ollama, PICO_OPENAI_MODEL for openai, PICO_ANTHROPIC_MODEL for anthropic, and PICO_DEEPSEEK_MODEL for deepseek when set.",
+        help="Model name override. Defaults to qwen3.5:4b for Ollama, ORBIT_OPENAI_MODEL for openai, ORBIT_ANTHROPIC_MODEL for anthropic, and ORBIT_DEEPSEEK_MODEL for deepseek when set.",
     )
     parser.add_argument("--host", default=DEFAULT_OLLAMA_HOST, help="Ollama server URL.")
     parser.add_argument("--base-url", default=None, help="Provider API base URL for deepseek, openai, or anthropic.")
@@ -332,7 +332,7 @@ def main(argv=None):
         # Interactive mode: read one line of user input each time and hand it to the same agent,
         # so session history and working memory persist across rounds.
         try:
-            user_input = input("\npico> ").strip()
+            user_input = input("\norbit> ").strip()
         except (EOFError, KeyboardInterrupt):
             print("")
             return 0

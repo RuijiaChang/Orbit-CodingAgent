@@ -17,7 +17,7 @@ MAX_HISTORY = 12000
 # These files are most likely to directly affect how the agent acts.
 # We don't preload the whole repo, only give the model a small "navigation pack" first.
 DOC_NAMES = ("AGENTS.md", "README.md", "pyproject.toml", "package.json")
-IGNORED_PATH_NAMES = {".git", ".pico", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv", "venv"}
+IGNORED_PATH_NAMES = {".git", ".orbit", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv", "venv"}
 
 
 def now():

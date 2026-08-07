@@ -55,7 +55,7 @@ def build_prompt_prefix(workspace, tools, built_at=None):
     # who it is, how to call tools, and the current repo state are all written here.
     text = textwrap.dedent(
         f"""\
-        You are pico, a small local coding agent working inside a local repository.
+        You are orbit, a small local coding agent working inside a local repository.
 
         Rules:
         - Use tools instead of guessing about the workspace.

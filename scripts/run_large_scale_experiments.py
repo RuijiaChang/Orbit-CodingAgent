@@ -8,18 +8,18 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pico.metrics import (  # noqa: E402
-    collect_resume_metrics,
+from orbit.evaluation.metrics import (  # noqa: E402
+    collect_headline_metrics,
     render_large_scale_experiment_report,
-    render_resume_metrics_markdown,
+    render_headline_metrics_markdown,
     run_provider_experiments,
 )
 
 
 def build_arg_parser():
-    parser = argparse.ArgumentParser(description="Run pico large-scale experiments and write all experiment artifacts.")
+    parser = argparse.ArgumentParser(description="Run orbit large-scale experiments and write all experiment artifacts.")
     parser.add_argument("--benchmark-artifact", required=True, help="Path to benchmark artifact JSON.")
-    parser.add_argument("--runs-root", required=True, help="Path to .pico/runs root.")
+    parser.add_argument("--runs-root", required=True, help="Path to .orbit/runs root.")
     parser.add_argument("--provider-benchmark-path", default="benchmarks/coding_tasks.json", help="Benchmark task source for provider experiments.")
     parser.add_argument("--provider-workspace-root", default="artifacts/provider-workspaces", help="Workspace root for provider experiment copies.")
     parser.add_argument("--provider-artifact-root", default="artifacts/provider-artifacts", help="Artifact root for provider benchmark outputs.")
@@ -30,8 +30,8 @@ def build_arg_parser():
     parser.add_argument("--context-repetitions", type=int, default=5)
     parser.add_argument("--security-repetitions", type=int, default=3)
     parser.add_argument("--provider-output-json", required=True)
-    parser.add_argument("--resume-output-json", required=True)
-    parser.add_argument("--resume-output-markdown", required=True)
+    parser.add_argument("--headline-output-json", required=True)
+    parser.add_argument("--headline-output-markdown", required=True)
     parser.add_argument("--memory-output-json", required=True)
     parser.add_argument("--context-output-json", required=True)
     parser.add_argument("--security-output-json", required=True)
@@ -51,7 +51,7 @@ def main(argv=None):
     provider_output.parent.mkdir(parents=True, exist_ok=True)
     provider_output.write_text(json.dumps(provider_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    metrics = collect_resume_metrics(
+    metrics = collect_headline_metrics(
         args.benchmark_artifact,
         args.runs_root,
         provider_experiments=args.provider_output_json,
@@ -64,7 +64,7 @@ def main(argv=None):
     )
 
     outputs = {
-        args.resume_output_json: metrics,
+        args.headline_output_json: metrics,
         args.memory_output_json: metrics["memory_large_experiment"],
         args.context_output_json: metrics["context_experiment"],
         args.security_output_json: metrics["security_experiment"],
@@ -74,9 +74,9 @@ def main(argv=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    resume_md = Path(args.resume_output_markdown)
-    resume_md.parent.mkdir(parents=True, exist_ok=True)
-    resume_md.write_text(render_resume_metrics_markdown(metrics) + "\n", encoding="utf-8")
+    headline_md = Path(args.headline_output_markdown)
+    headline_md.parent.mkdir(parents=True, exist_ok=True)
+    headline_md.write_text(render_headline_metrics_markdown(metrics) + "\n", encoding="utf-8")
 
     final_report = Path(args.final_report_markdown)
     final_report.parent.mkdir(parents=True, exist_ok=True)

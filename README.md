@@ -1,265 +1,212 @@
-# orbit
+<div align="center">
 
-`orbit` is a lightweight local coding agent for code repositories. It runs directly in the terminal: it first looks at the current workspace, then uses a set of constrained tools to read files, edit files, and run commands, and it saves session state in a local `.orbit/` directory.
+# Orbit
 
-It behaves more like a command-line assistant that can keep working inside a repo, not a pure chat window. You can use it for code debugging, test fixing, repo analysis, or to have it perform one-off engineering tasks in the current project.
+### One Agent Runtime across every place you work.
 
-## What it's good for
+Run the same tool-using agent in your terminal, native TUI, background Gateway,
+scheduled jobs, and message channels. The entry point changes; the Turn,
+Session, Context, tools, and evidence model stay the same.
 
-- Debugging test failures in a local repo
-- Reading the current code structure and suggesting changes
-- Iterating in small steps based on existing files, rather than guessing away from the repo
-- Preserving context within a session, so you can continue from previous work
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache--2.0-0B7285)
+![Status](https://img.shields.io/badge/Status-Alpha-F59E0B)
 
-## Key features
+[Quick start](#from-install-to-a-real-reply) ·
+[First-use guide](docs/onboarding/README.zh-CN.md) ·
+[Feishu](docs/onboarding/feishu.zh-CN.md) ·
+[Agent install contract](docs/onboarding/agent-install.md) ·
+[中文](README.zh-CN.md)
 
-- The package name is `orbit`
-- The CLI command is `orbit`
-- The module entry point is `python -m orbit`
-- Sessions are saved in `.orbit/sessions/`
-- Each run's artifacts are saved in `.orbit/runs/<run_id>/`
-- Four kinds of model backends are supported:
-  - Ollama
-  - OpenAI-compatible Responses API
-  - Anthropic-compatible Messages API
-  - DeepSeek Anthropic-compatible API
+</div>
 
-## Screenshots
+---
 
-CLI help output:
+Orbit is a compact Agent Harness. Every host submits a Turn through the same
+Runtime instead of building its own agent loop. Orbit owns scheduling,
+cancellation, Context assembly, tool execution, Session persistence, Tracing,
+and delivery. Optional Memory backends plug into that Runtime, but this release
+does not bundle an external Memory implementation.
 
-![orbit help](assets/screenshots/orbit-help.png)
-
-Startup screen:
-
-![orbit start](assets/screenshots/orbit-start.png)
-
-REPL built-in commands and session path:
-
-![orbit repl](assets/screenshots/orbit-repl.png)
-
-## Installation
-
-Requires Python 3.10+.
-
-If you use `uv`, install dependencies directly:
-
-```bash
-uv sync
+```mermaid
+flowchart LR
+    U["You"] --> H["CLI · TUI · Gateway · Cron · Feishu"]
+    H --> S["Spine"]
+    S --> T["Turn Runner"]
+    T --> A["Agent Loop"]
+    A <--> C["Context"]
+    A <--> M["Optional Memory"]
+    A <--> X["Tools · MCP · Sandbox"]
+    A <--> P["Providers"]
+    T --> E["Session · Tracing · Delivery"]
 ```
 
-If you already work inside your own Python environment, you can also install it in editable mode:
+## From install to a real reply
+
+Orbit requires Python 3.12. The native TUI uses Node.js 22; the installer can
+provision a private Node runtime when the system version is missing or too old.
+
+Clone the public Orbit repository and run the installer from the checkout:
 
 ```bash
-pip install -e .
+git clone https://github.com/RuijiaChang/Orbit-CodingAgent.git
+cd Orbit-CodingAgent
+./install.sh
 ```
 
-## Quick start
+Windows PowerShell:
 
-Start interactive mode in the current repo. The default provider is DeepSeek:
+```powershell
+git clone https://github.com/RuijiaChang/Orbit-CodingAgent.git
+Set-Location Orbit-CodingAgent
+.\install.ps1
+```
+
+The installer builds Orbit from the checkout and defaults to China-hosted Python
+and Node.js mirrors. For an installation script running outside a checkout,
+`ORBIT_WHEEL_URL` must explicitly identify a trusted Orbit wheel.
+
+| Installer control | Purpose |
+| --- | --- |
+| `ORBIT_WHEEL_URL` | install a trusted Orbit wheel directly |
+| `ORBIT_PYPI_INDEX` | override the Python package index |
+| `ORBIT_NODE_MIRROR` | override the Node.js download mirror |
+| `ORBIT_NODE_CHECKSUM_BASE` | override the Node.js checksum source |
+| `ORBIT_NPM_REGISTRY` | override the npm registry |
+| `ORBIT_UV_INSTALL_URL` | override the uv installer URL |
+
+Configure Orbit inside the repository where the agent will work:
 
 ```bash
-uv run orbit
+cd /path/to/your-project
+orbit onboard --skip-memory
 ```
 
-Specify a different working directory:
-
-```bash
-uv run orbit --cwd /path/to/repo
-```
-
-Run a one-off task directly:
-
-```bash
-uv run orbit "inspect the test failures and propose a fix"
-```
-
-If the package is already installed in the current environment, you can also start it like this:
-
-```bash
-python -m orbit
-```
-
-## Model backends
-
-On startup, Orbit reads the `.env` in the project root. Put your real local keys in `.env`; the repo only keeps `.env.example`. The configuration priority is:
+The four-step wizard follows the first result you can verify:
 
 ```text
-explicit CLI arguments > ORBIT_* variables in .env > legacy environment variables > code defaults
+LLM credentials -> Memory explicitly off -> first real Turn
+                -> run location -> optional message channel
 ```
 
-The specific order for provider selection is:
+The current GitHub release does not contain an external Memory implementation,
+so `--skip-memory` is the supported path. Orbit records
+`memory.backend = null`; it does not pretend that a missing backend is healthy.
 
-```text
---provider > ORBIT_PROVIDER > code default deepseek
-```
-
-When neither `--provider` is passed nor `ORBIT_PROVIDER` is set, `deepseek` is used by default. This is the recommended configuration path: DeepSeek's Anthropic-compatible endpoint depends less on a local model environment than local Ollama, and carries one fewer default gateway assumption than OpenAI-compatible/Anthropic-compatible proxies. The other providers are still available: you can set `ORBIT_PROVIDER=openai`, `ORBIT_PROVIDER=anthropic`, or `ORBIT_PROVIDER=ollama` in `.env`, or explicitly pass `--provider openai`, `--provider anthropic`, or `--provider ollama`.
-
-`.env` is loaded before building the provider client, and it overrides same-named environment variables in the current process. The model name and base URL can be temporarily overridden via `--model` and `--base-url`; the API key is only read from environment variables.
-
-First-time local setup:
+After onboarding:
 
 ```bash
-cp .env.example .env
+orbit
+orbit run -m "Map the main request path in this repository"
+orbit doctor --probe
 ```
 
-Then fill in the provider key you want to use. `.env` is already ignored by `.gitignore`; do not commit real keys.
+`orbit doctor --probe` sends a real model request. A static configuration check
+or a skipped probe does not prove that the Provider returned a reply.
 
-### Recommended configuration: DeepSeek
+See the [first-use guide](docs/onboarding/README.zh-CN.md) for source and trusted
+wheel installation, non-interactive setup, exact acceptance checks, and
+recovery paths.
 
-The minimal configuration only needs a key:
+## What Orbit owns
+
+| What you need | What Orbit does |
+| --- | --- |
+| One agent across several surfaces | CLI, TUI, Gateway, Cron, and Channels submit the same Turn contract |
+| Context that does not become a prompt dump | Context is retrieved, budgeted, and assembled before each model call |
+| Tools with explicit boundaries | Filesystem, Shell, Web, MCP, messaging, and Subagents share confirmation and Sandbox controls |
+| Recoverable conversations | Sessions persist independently from the current terminal process |
+| Debuggable outcomes | Tracing, Provider usage, delivery state, and evaluation evidence remain separate records |
+| Controlled improvement | Evolver produces candidates and evidence; activation and rollback remain explicit operator actions |
+
+## Connect Feishu
+
+Orbit uses Feishu's WebSocket long connection, so you do not need a public IP or
+webhook domain.
 
 ```bash
-ORBIT_DEEPSEEK_API_KEY="your-api-key"
+orbit channels enable feishu \
+  --app-id "cli_xxxxxxxxxxxxxxxx" \
+  --app-secret "$FEISHU_APP_SECRET"
+
+cd /path/to/your-project
+orbit gateway --workspace "$PWD" --verbose
 ```
 
-The default model and endpoint are:
+The Feishu app still needs bot capability, message permissions,
+`im.message.receive_v1`, and a published application version. Follow the
+[Feishu guide](docs/onboarding/feishu.zh-CN.md) before testing an inbound
+message. Saving channel configuration does not prove that live delivery works.
+
+## Commands worth remembering
+
+| Goal | Command |
+| --- | --- |
+| Configure Orbit and run the first Turn | `orbit onboard --skip-memory` |
+| Open the native TUI | `orbit` |
+| Execute one Turn | `orbit run -m "..."` |
+| Check Runtime and Provider health | `orbit doctor --probe` |
+| Inspect installed Plugins | `orbit plugins` |
+| Manage message channels | `orbit channels ...` |
+| Serve enabled channels | `orbit gateway --workspace /path/to/project` |
+| Manage scheduled work | `orbit cron ...` |
+| Inspect Sessions and Tracing | `orbit sessions ...` / `orbit tracing` |
+| Run operator-controlled evolution | `orbit evolve check\|run\|status\|finalize` |
+
+## State and security
+
+| Scope | Default location |
+| --- | --- |
+| Global configuration and Runtime data | `~/.orbit` |
+| Foreground project | current directory |
+| Foreground project state | `~/.orbit/projects/<project-id>` |
+| Gateway Workspace | explicit `--workspace`, otherwise `~/.orbit/workspace` |
+
+Normal startup keeps Orbit state outside the repository. Executable Plugins are
+loaded only from Orbit's bundled set, operator-managed `~/.orbit/plugins/`, and
+installed `orbit.plugins` entry points. A checkout's `.orbit/plugins/` directory
+is not an automatic startup source.
+
+Read the [Memory boundary](docs/onboarding/memory.zh-CN.md) and
+[troubleshooting guide](docs/onboarding/troubleshooting.md) before changing a
+backend or handing the installation to another operator.
+
+## Release repository boundary
+
+This repository contains publishable source, deterministic tests, reviewed
+benchmark code and fixtures, installers, onboarding material, and legal
+notices. It excludes development plans, raw run artifacts, credentials, private
+environment instructions, and unpublished external Memory artifacts.
+
+Public benchmark results apply only to the frozen workload and verifier named
+in their documents. They are not production SLAs. Start with the
+[evaluation index](docs/evaluation/README.md) and [`benchmarks/`](benchmarks/).
+
+## Contributing
+
+Start with an issue labeled `good-first-issue`. Every claimable issue names its
+target branch, relevant files, scope, and acceptance command. Comment on the
+issue before starting, then submit one pull request for that issue.
+
+See the [contribution guide](CONTRIBUTING.md) for branch selection, local
+verification, and safety requirements. Remove tokens, private keys, internal
+addresses, and personal data from public issue reports.
+
+## Build and verify
 
 ```bash
-ORBIT_DEEPSEEK_API_BASE="https://api.deepseek.com/anthropic"
-ORBIT_DEEPSEEK_MODEL="deepseek-v4-pro"
+uv sync --frozen --extra dev --dev
+npm ci
+npm ci --prefix ui-tui
+make check
+make orbitbench-smoke
+ORBIT_RELEASE_OUTPUT=/absolute/empty/output make release-dist
 ```
 
-So in the normal case, filling in only `ORBIT_DEEPSEEK_API_KEY` in `.env` is enough to start directly:
+Orbit is pre-1.0. Interfaces can change. `make check` verifies the retained
+release tree; it does not replace a real Provider or channel smoke test.
 
-```bash
-uv run orbit
-```
+## License
 
-If you need to temporarily switch model or proxy address, you don't have to edit `.env`; you can override directly:
-
-```bash
-uv run orbit --model deepseek-v4-pro --base-url https://api.deepseek.com/anthropic
-```
-
-DeepSeek currently uses the Anthropic-compatible Messages API, so the runtime reuses the Anthropic-compatible client; this only affects the HTTP protocol, not the CLI usage.
-
-### Optional configuration: right.codes
-
-right.codes has two optional provider paths in Orbit:
-
-- `--provider openai`: uses the OpenAI-compatible `/responses`, with default base URL `https://www.right.codes/codex/v1` and default model `gpt-5.4`
-- `--provider anthropic`: uses the Anthropic-compatible `/messages`, with default base URL `https://www.right.codes/claude/v1` and default model `claude-sonnet-4-6`
-
-If right.codes gives you a single shared key, it's recommended to fill in only this one:
-
-```bash
-ORBIT_RIGHT_CODES_API_KEY="your-right-codes-key"
-```
-
-Then choose the provider as needed:
-
-```bash
-uv run orbit --provider openai
-uv run orbit --provider anthropic
-```
-
-If you want to explicitly separate the keys for the two providers, you can configure them individually:
-
-```bash
-ORBIT_OPENAI_API_KEY="your-right-codes-key-for-codex"
-ORBIT_ANTHROPIC_API_KEY="your-right-codes-key-for-claude"
-```
-
-Do not write shell-expansion forms like `ORBIT_OPENAI_API_KEY=$ORBIT_RIGHT_CODES_API_KEY` in `.env`; Orbit's `.env` parser only reads literals and does not expand variable references. Either write only `ORBIT_RIGHT_CODES_API_KEY`, or fill the key string into the provider-specific variables separately.
-
-If a request to right.codes returns an "insufficient API key quota" error, it means the protocol and endpoint are already wired up, but the current key has no available quota; switch to a key with quota, or handle the quota in the right.codes dashboard.
-
-Current provider environment variables:
-
-| provider | base URL | API key | model |
-| --- | --- | --- | --- |
-| `deepseek` | `ORBIT_DEEPSEEK_API_BASE`, falls back to `DEEPSEEK_API_BASE`, default `https://api.deepseek.com/anthropic` | `ORBIT_DEEPSEEK_API_KEY`, falls back to `DEEPSEEK_API_KEY` | `ORBIT_DEEPSEEK_MODEL`, falls back to `DEEPSEEK_MODEL`, default `deepseek-v4-pro` |
-| `openai` | `ORBIT_OPENAI_API_BASE`, falls back to `OPENAI_API_BASE`, default `https://www.right.codes/codex/v1` | `ORBIT_OPENAI_API_KEY`, falls back to `OPENAI_API_KEY`, `ORBIT_RIGHT_CODES_API_KEY`, `RIGHT_CODES_API_KEY`, `ORBIT_ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY` | `ORBIT_OPENAI_MODEL`, falls back to `OPENAI_MODEL`, default `gpt-5.4` |
-| `anthropic` | `ORBIT_ANTHROPIC_API_BASE`, falls back to `ANTHROPIC_API_BASE`, default `https://www.right.codes/claude/v1` | `ORBIT_ANTHROPIC_API_KEY`, falls back to `ANTHROPIC_API_KEY`, `ORBIT_RIGHT_CODES_API_KEY`, `RIGHT_CODES_API_KEY`, `ORBIT_OPENAI_API_KEY`, `OPENAI_API_KEY` | `ORBIT_ANTHROPIC_MODEL`, falls back to `ANTHROPIC_MODEL`, default `claude-sonnet-4-6` |
-| `ollama` | `--host`, default `http://127.0.0.1:11434` | not required | `--model`, default `qwen3.5:4b` |
-
-If there are additional sensitive environment variables that need to be redacted from the trace/report, you can configure a comma-separated list of variable names via `ORBIT_SECRET_ENV_NAMES`, or repeatedly pass `--secret-env-name NAME` at startup.
-
-### OpenAI-compatible interface
-
-To switch to an OpenAI-compatible `/responses` service, explicitly pass `--provider openai`:
-
-```bash
-uv run orbit --provider openai
-```
-
-The default OpenAI-compatible interface uses right.codes's Codex endpoint:
-
-```bash
-ORBIT_OPENAI_API_BASE="https://www.right.codes/codex/v1"
-ORBIT_RIGHT_CODES_API_KEY="your-right-codes-key"
-ORBIT_OPENAI_MODEL="gpt-5.4"
-```
-
-You can also change it to another OpenAI-compatible service:
-
-```bash
-ORBIT_OPENAI_API_BASE="https://your-api.example/v1"
-ORBIT_OPENAI_API_KEY="your-api-key"
-ORBIT_OPENAI_MODEL="gpt-5.4"
-```
-
-### Anthropic-compatible interface
-
-To switch to an Anthropic-compatible service, explicitly pass `--provider anthropic`:
-
-```bash
-uv run orbit --provider anthropic
-```
-
-The default Anthropic-compatible interface uses right.codes's Claude endpoint:
-
-```bash
-ORBIT_ANTHROPIC_API_BASE="https://www.right.codes/claude/v1"
-ORBIT_RIGHT_CODES_API_KEY="your-right-codes-key"
-ORBIT_ANTHROPIC_MODEL="claude-sonnet-4-6"
-```
-
-If your server reuses the same set of credentials across multiple compatible interfaces, `orbit` also supports falling back from `ORBIT_ANTHROPIC_API_KEY` to `ANTHROPIC_API_KEY`, `ORBIT_RIGHT_CODES_API_KEY`, `RIGHT_CODES_API_KEY`, `ORBIT_OPENAI_API_KEY`, or `OPENAI_API_KEY`.
-
-### Ollama
-
-To switch to local Ollama, explicitly pass `--provider ollama`:
-
-```bash
-ollama serve
-ollama pull qwen3.5:4b
-uv run orbit --provider ollama --model qwen3.5:4b
-```
-
-## Common interactive commands
-
-- `/help`: view built-in commands
-- `/memory`: view the distilled working memory
-- `/session`: view the current session file path
-- `/reset`: clear the current session state
-- `/exit` or `/quit`: exit the REPL
-
-## Safety and persistence
-
-`orbit` does not open up all actions by default. High-risk operations like shell execution and file writes are controlled by the approval mode:
-
-- `--approval ask`
-- `--approval auto`
-- `--approval never`
-
-After each run finishes, these files are written under `.orbit/runs/<run_id>/`:
-
-- `task_state.json`
-- `trace.jsonl`
-- `report.json`
-
-By default this content is only stored locally and does not need to be committed with the repo.
-
-## Development
-
-Common local checks:
-
-```bash
-uv run pytest tests -q
-uv run ruff check orbit tests scripts
-```
-
-The internal code is now split along lighter boundaries: `orbit/evaluation/` holds benchmarks and metrics, `orbit/providers/` holds model provider clients, and `orbit/features/` holds optional runtime capabilities. New code should use these package paths directly; the old `orbit.evaluator`, `orbit.metrics`, `orbit.models`, and `orbit.memory` imports are no longer kept as public entry points.
+Orbit is licensed under Apache License 2.0. See [LICENSE](LICENSE),
+[NOTICES.md](NOTICES.md), and [LICENSES/](LICENSES/) for attribution.

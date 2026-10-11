@@ -1,56 +1,38 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
+.DS_Store
+.env
+*.env
+key.env
 
-# Virtual environments
 .venv/
 venv/
-uv.lock
+node_modules/
+ui-tui/node_modules/
 
-# Packaging
+__pycache__/
+*.py[cod]
 *.egg-info/
-build/
-dist/
-
-# Test and lint caches
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
-# Temporary files
-*.tmp
-*.temp
-*.swp
-*.swo
-*~
+dist/
+build/
+ui-tui/dist/
+ui-tui/coverage/
+ui-tui/.vitest-cache/
+ui-tui/packages/hermes-ink/dist/
 
-# Local scratch space
-tmp/
-.worktrees/
 .orbit/
-.mini-orbit/
-artifacts/
-release/
-readme_intro_locked/
+.skill_index/
+.cache/skill_index/
+.worktrees/
+logs/
 
-# Local secrets and provider configuration
-.env
-.env.*
-!.env.example
-
-# Local docs not intended for publication
-docs/*
-!docs/review-pack/
-!docs/review-pack/README.md
-!docs/architecture/
-!docs/architecture/agent-harness-v1-overview.md
-
-
-# OS files
-.DS_Store
-
-# Packaging metadata
-orbit.egg-info/
+benchmarks/clawbench/results/
+benchmarks/pinchbench/benchmark.log
+benchmarks/pinchbench/results/
+benchmarks/evolver/subject/
